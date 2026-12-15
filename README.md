@@ -58,7 +58,7 @@ After That create a new python file and import the main.py. and you will be usin
 lets start off with the basics and slowly make it more complex.
 
 ```python
-board = Chessboard()    
+board = Chessboard('white')    
 
 while run:
     event = board.update()
@@ -68,7 +68,7 @@ while run:
 This is the bare minimum the first line makes an object an starts the chessboard. Next there is a while loop and the board.update() you need thid to update the window if you dont include it you will get a frozen window, but at the same time it outputs something if something happens. If it outputs 'quit' it means the window closed. also if the python file finishes the window automaticly closes. lets move on
 
 ```python
-board = Chessboard()    
+board = Chessboard('white') # 'black' if you want to be black
 
 while run:
 
