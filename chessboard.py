@@ -121,9 +121,6 @@ class Chessboard:
         sounds_root = os.path.join(self.cwd, "resources", "sounds")
         pack_dir = os.path.join(sounds_root, sound_pack)
 
-        # Pokud vybraná složka neexistuje (např. chess.com je v .gitignore), použijeme fallback
-
-        # Přizpůsob si názvy souborů podle toho, jak se přesně jmenují u tebe
         sound_files = {
             "move": "Move.ogg",
             "capture": "Capture.ogg",
