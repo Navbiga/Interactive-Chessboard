@@ -2,27 +2,6 @@ This is a general text file of what i am planing to add next
 
 2. Make all highlight possible like chess.com 
 
-3. make promotion work
-
-4. make casteling work
-
-5. make en passant possible
-
-6.  Add my special chess piece set AND rename all the folders to lowercase. Also convert the config.py to a json file¨
-and add a function to permanently change it without doing it manualy
-
-7. Add checkmate and stalemate window 
-
-8. Add more functions
-
-9. Add smooth movement and sound effects
-
-10. Make a debug for the methods in functions
-
-11. Organize your code so everyone can read it without a headache
-
-12. Optimize for maximum speed
+9. Add smooth movement
 
 13. if everithing is well done and i am happy with the result public it to PyPI
-
-14. AI AND DATABAZE TIME!!! finaly i can do my main project

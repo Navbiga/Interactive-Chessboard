@@ -1,10 +1,10 @@
 import chess
 import chess.pgn
 import pygame
-from config import Display, Theme, Highlight
+from config import Display, Theme, Highlight, Sounds
 import os
 
-
+# This is used to translate what is on the python-chess chessboard to something my program understands
 SYMBOL_TO_KEY = {
     'P': 'white_pawn',   'p': 'black_pawn',
     'K': 'white_king',   'k': 'black_king',
@@ -15,6 +15,7 @@ SYMBOL_TO_KEY = {
 }
 
 def get_clicked_square(click_x, click_y, square_size, positions):
+    '''Using the event position of a click, it calculates the square that was clicked on'''
     for pos_name, (pos_x, pos_y) in positions.items():
         if (pos_x <= click_x <= pos_x + square_size) and (pos_y <= click_y <= pos_y + square_size):
             return pos_name
@@ -23,27 +24,55 @@ def get_clicked_square(click_x, click_y, square_size, positions):
 
 class Chessboard:
     def __init__(self, color='white'):
-        self.past_highlights = []
-        self.pending_promotion = None
-        self.selected_highlights = []
-        self.selected_square = None
-        self.left_click_drag = False
-        self.event_pos = (0, 0)
-        self.offset_x = 0
-        self.offset_y = 0
-        self.turn_board = False
-        self.promo_rects = {}
+        '''Initializes Chessboard with Pygame'''
+
+        # Initialize variables
+
         self.square_size = Display.SQUARE_SIZE
         self.board_size = Display.BOARD_SIZE
-        self.is_frozen = False
-        self.cwd = os.path.dirname(os.path.abspath(__file__))
+        self.clock = pygame.time.Clock()
+
+        self.pending_promotion = None
+        self.promo_rects = {}
+
+        self.past_highlights = []
+        self.selected_highlights = []
+        self.selected_square = None
+
         self.highligh_dot_squares = []
         self.highligh_capture_squares = []
 
+        square_size = int(self.square_size)
+        center = square_size // 2
+
+        self.dot_radius = square_size // 6
+        self.dot_surf = pygame.Surface((self.dot_radius * 2, self.dot_radius * 2), pygame.SRCALPHA)
+        pygame.draw.circle(self.dot_surf, (0, 0, 0, 60), (self.dot_radius, self.dot_radius), self.dot_radius)
+
+        self.ring_thickness = max(4, square_size // 12)
+        self.ring_surf = pygame.Surface((square_size, square_size), pygame.SRCALPHA)
+        pygame.draw.circle(self.ring_surf, (0, 0, 0, 60), (center, center), center, width=self.ring_thickness)
+
+        self.left_click_drag = False
+
+        self.event_pos = (0, 0)
+        self.offset_x = 0
+        self.offset_y = 0
+
+        self.last_move = None
+
+        self.turn_board = False
+        self.is_frozen = False
+        self.cwd = os.path.dirname(os.path.abspath(__file__))
+        
+        # Start Pygame
         pygame.init()
 
+        # Initialize board (python-chess)
         self.board = chess.Board()
+        self._last_stack_len = float('inf')
 
+        # Initialize Pygame window
         if not Display.FULLSCREEN:
             self.SCREEN_WIDTH, self.SCREEN_HEIGHT = Display.SCREEN_WIDTH, Display.SCREEN_HEIGHT
             self.screen = pygame.display.set_mode((self.SCREEN_WIDTH, self.SCREEN_HEIGHT))
@@ -56,47 +85,19 @@ class Chessboard:
         icon = pygame.image.load(os.path.join(self.cwd, "resources", "icon.png"))
         pygame.display.set_icon(icon)
 
+        # Start Chessboard
         self.set_theme()
-        self.generate_board()
-        self.reset()
-        if color == 'black':
-            self.switch_sides()
-
-    def switch_sides(self):
-        self.rotate_board()
-
-    def turn_board_set(self, enabled):
-        self.turn_board = enabled
-
-    def push_ai_move(self, move):
-        if move in self.board.legal_moves:
-            start_sq = chess.square_name(move.from_square)
-            end_sq = chess.square_name(move.to_square)
-            self.board.push(move)
-            self.past_highlights = [start_sq, end_sq]
-            self.selected_highlights = []
-            self.selected_square = None
-            if self.turn_board:
-                self.switch_sides()
-
-    def rotate_board(self):
-        new_positions = {}
-        center_x = self.SCREEN_WIDTH / 2
-        center_y = self.SCREEN_HEIGHT / 2
-
-        for square, (x, y) in self.positions.items():
-            new_x = 2 * center_x - x - self.square_size
-            new_y = 2 * center_y - y - self.square_size
-            new_positions[square] = (new_x, new_y)
-
-        self.positions = new_positions
+        self._generate_board()
+        if color == 'black': # If the color is black, rotate the board
+            self.rotate_board()
+        self.load_sounds()
 
     def set_theme(self, board=None, piece=None):
         self.board_style = board if board is not None else Theme.BOARD_STYLE
         self.piece_style = piece if piece is not None else Theme.PIECE_SET
         try:
             self.image = pygame.image.load(os.path.join(self.cwd, "resources", "boards", f"{self.board_style}.jpg"))
-        except:
+        except FileNotFoundError:
             self.image = pygame.image.load(os.path.join(self.cwd, "resources", "boards", f"{self.board_style}.png")).convert_alpha()
 
         self.image = pygame.transform.smoothscale(self.image, (self.board_size, self.board_size))
@@ -115,7 +116,170 @@ class Chessboard:
             raw_img = pygame.image.load(os.path.join(self.cwd, "resources", "pieces", self.piece_style, filename)).convert_alpha()
             self.PIECE_IMAGES[piece_key] = pygame.transform.smoothscale(raw_img, (self.square_size, self.square_size))
 
-    def generate_board(self):
+    def load_sounds(self, sound_pack=Sounds.THEME):
+        '''Loads .ogg sound effects from the chosen pack, with fallback if missing'''
+        sounds_root = os.path.join(self.cwd, "resources", "sounds")
+        pack_dir = os.path.join(sounds_root, sound_pack)
+
+        # Pokud vybraná složka neexistuje (např. chess.com je v .gitignore), použijeme fallback
+
+        # Přizpůsob si názvy souborů podle toho, jak se přesně jmenují u tebe
+        sound_files = {
+            "move": "Move.ogg",
+            "capture": "Capture.ogg",
+            "castle": "Castle.ogg",
+            "promotion": "Promote.ogg",
+            "check": "Check.ogg",
+            "checkmate": "Checkmate.ogg",
+            "draw": "Draw.ogg",
+        }
+
+        self.sounds = {}
+        for move_type, filename in sound_files.items():
+            path = os.path.join(pack_dir, filename)
+            if os.path.isfile(path):
+                self.sounds[move_type] = pygame.mixer.Sound(path)
+
+    def rotate_board(self):
+        '''Rotates the entire board; for example, if white was at the bottom, now it's at the top'''
+
+        new_positions = {}
+        center_x = self.SCREEN_WIDTH / 2
+        center_y = self.SCREEN_HEIGHT / 2
+
+        for square, (x, y) in self.positions.items():
+            new_x = 2 * center_x - x - self.square_size
+            new_y = 2 * center_y - y - self.square_size
+            new_positions[square] = (new_x, new_y)
+
+        self.positions = new_positions
+
+    def update(self):
+        '''This function updates the board. It is the game loop. Please keep this in a while loop, or else
+        your board won't be able to update and you will get a static image'''
+
+        # Draws the board
+        self._draw()
+
+        if Sounds.ENABLED:
+            current_len = len(self.board.move_stack)
+            if current_len > self._last_stack_len:
+                move_type = self._get_last_move_type()
+                self._play_move_sfx(move_type)
+            self._last_stack_len = current_len
+
+        # Gets Pygame events
+        for event in pygame.event.get():
+
+            # This is the turn-off switch; if update() returns 'quit', you can break the while loop
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                return 'quit' # VERY IMPORTANT
+
+            # Doesn't allow any interactions if the board is frozen
+            if not self.is_frozen:
+                
+                # If there is a pending promotion, the game stops and waits for the user's choice
+                if self.pending_promotion:
+                    if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                        for p_type, rect in self.promo_rects.items():
+                            if rect.collidepoint(event.pos):
+                                start_sq, end_sq = self.pending_promotion
+                                move = chess.Move.from_uci(f"{start_sq}{end_sq}")
+                                move.promotion = p_type
+                                
+                                self.board.push(move)
+
+                                if self.turn_board:
+                                    self.rotate_board()
+
+                                self.past_highlights = [start_sq, end_sq]
+                                self.selected_highlights = []
+                                self.selected_square = None
+                                self.pending_promotion = None
+                                return 'move'
+                    continue
+
+                # If there is a left click
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+                    # Gets the square that was clicked on
+                    square = get_clicked_square(event.pos[0], event.pos[1], self.square_size, self.positions)
+                    self.event_pos = event.pos
+
+                    if square:
+                        piece = self.board.piece_at(chess.parse_square(square))
+
+                        # If we already have a selected piece, we try to move it
+                        if self.selected_square and self._check_move(self.selected_square, square) is True:
+
+                            # If the board is supposed to turn after every move
+                            if self.turn_board:
+                                self.rotate_board()
+                            return 'move'
+
+                        # If we don't have a selected piece, we try to select this one
+                        if piece and piece.color == self.board.turn:
+                            # We select it
+                            self.selected_square = square
+                            self.selected_highlights = [square]
+
+                            # We get ready to drag the piece
+                            self.offset_x = 0
+                            self.offset_y = 0
+                            self.left_click_drag = True
+                        else:
+                            self.selected_square = None
+                            self.selected_highlights = []
+
+                # If the event is moving your mouse
+                elif event.type == pygame.MOUSEMOTION:
+
+                    # If left drag is True, we try to drag the selected piece
+                    if event.buttons[0] == 1 and self.left_click_drag and self.selected_square:
+                        self.offset_x = event.pos[0] - self.event_pos[0]
+                        self.offset_y = event.pos[1] - self.event_pos[1]
+
+                # If the left mouse button is released
+                elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+
+                    # If left-click drag was active, we try to make the move
+                    if self.left_click_drag:
+                        self.left_click_drag = False
+                        end_square = get_clicked_square(event.pos[0], event.pos[1], self.square_size, self.positions)
+                        self.offset_x = 0
+                        self.offset_y = 0
+
+                        if self._check_move(self.selected_square, end_square) is True:
+                            if self.turn_board:
+                                self.rotate_board()
+                            return 'move'
+
+        # We update the screen
+        pygame.display.flip()
+
+        # We cap the FPS to the preset in config; feel free to change things there
+        self.clock.tick(Display.FPS)
+
+    def highlight(self, position, color, alpha):
+        '''Highlights a square on the board'''
+        self.highlight_board[position].fill((color[0], color[1], color[2], alpha))
+
+    def unhighlight(self, position):
+        '''Unhighlights a square on the board'''
+        self.highlight_board[position].fill((0, 0, 0, 0))
+
+    def unhighlight_all(self):
+        '''Unhighlights all squares on the board'''
+        for key in self.highlight_board:
+            self.unhighlight(key)
+
+    def highlight_all(self, color, alpha):
+        '''Highlights all squares on the board'''
+        for key in self.highlight_board:
+            self.highlight(key, color, alpha)
+
+    def _generate_board(self):
         positions = {}
         for row in range(1, 9):
             for col, times in zip("abcdefgh", range(8)):
@@ -130,16 +294,20 @@ class Chessboard:
             for pos in positions.keys()
         }
 
-    def try_make_move(self, start_sq, end_sq):
+    def _check_move(self, start_sq, end_sq):
+        '''This function makes the move if it is valid. If the player is about to promote, it draws a promotion window.
+        DISCLAIMER: If you are trying to make a move without any GUI (when an engine moves), then use board.push()'''
+
         if not start_sq or not end_sq or start_sq == end_sq:
             return False
 
         piece = self.board.piece_at(chess.parse_square(start_sq))
+
         if piece and piece.piece_type == chess.PAWN and end_sq[1] in ('1', '8'):
             test_move = chess.Move.from_uci(f"{start_sq}{end_sq}q")
             if test_move in self.board.legal_moves:
                 self.pending_promotion = (start_sq, end_sq)
-                return False
+                return 'promotion'
             return False
 
         move = chess.Move.from_uci(f"{start_sq}{end_sq}")
@@ -151,17 +319,23 @@ class Chessboard:
             return True
         return False
 
-    def draw(self):
-        self.unhighlight_all()
-        self.draw_all_highlights()
+    def _draw(self):
+        '''Draws the board in its current state. This is used in update(); there is no need for the user to call it'''
 
+        # Draws the highlights
+        self.unhighlight_all()
+        self._draw_all_highlights()
+
+        # Base color of the background
         self.screen.fill((0, 0, 0))
+
+        # Draws the board
         self.screen.blit(self.image, (self.SCREEN_WIDTH / 2 - self.board_size / 2, self.SCREEN_HEIGHT / 2 - self.board_size / 2))
 
         for key in self.highlight_board:
             self.screen.blit(self.highlight_board[key], self.positions[key])
 
-        # Vykreslení všech figurek kromě té, kterou zrovna táhneš myší
+        # Draws all pieces with the exception of the one you are moving right now (if you are moving)
         for sq_idx, piece in self.board.piece_map().items():
             pos_name = chess.square_name(sq_idx)
             if self.left_click_drag and pos_name == self.selected_square:
@@ -169,7 +343,7 @@ class Chessboard:
             img = self.PIECE_IMAGES[SYMBOL_TO_KEY[piece.symbol()]]
             self.screen.blit(img, self.positions[pos_name])
 
-        # Vykreslení tažené figurky pod kurzorem
+        # Draws the piece that you are moving
         if self.left_click_drag and self.selected_square:
             piece = self.board.piece_at(chess.parse_square(self.selected_square))
             if piece:
@@ -178,135 +352,46 @@ class Chessboard:
                 img = self.PIECE_IMAGES[SYMBOL_TO_KEY[piece.symbol()]]
                 self.screen.blit(img, (x, y))
 
-        self.draw_promotion_menu()
+        # If there is a pending promotion, this draws the window
+        self._draw_promotion_menu()
 
-    def draw_all_highlights(self):
-        self.highlight_selected()
-        self.highligh_dot_squares, self.highligh_capture_squares = self.get_legal_moves_from_square(self.selected_square)
-        self.highlight_all_dot_squares()
+    def _draw_all_highlights(self):
+        '''Draws all highlights'''
 
-    def update(self):
-        self.draw()
+        # Draws the squares of selected pieces
+        self._highlight_selected()
 
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                pygame.quit()
-                return 'quit'
+        # Draws the dots or rings for the legal moves that you can play with the selected piece
+        self.highligh_dot_squares, self.highligh_capture_squares = self._get_legal_moves_from_square(self.selected_square)
+        self._highlight_all_dot_squares()
 
-            if self.pending_promotion:
-                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    for p_type, rect in self.promo_rects.items():
-                        if rect.collidepoint(event.pos):
-                            start_sq, end_sq = self.pending_promotion
-                            move = chess.Move.from_uci(f"{start_sq}{end_sq}")
-                            move.promotion = p_type
-                            
-                            self.board.push(move)
+    def _highlight_selected(self):
+        '''Highlights selected pieces and the last move on the board'''
 
-                            if self.turn_board:
-                                self.switch_sides()
-
-                            self.past_highlights = [start_sq, end_sq]
-                            self.selected_highlights = []
-                            self.selected_square = None
-                            self.pending_promotion = None
-                            return 'move'
-                continue
-
-            if not self.is_frozen:
-                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    square = get_clicked_square(event.pos[0], event.pos[1], self.square_size, self.positions)
-                    self.event_pos = event.pos
-
-                    if square:
-                        piece = self.board.piece_at(chess.parse_square(square))
-
-                        # Pokud už máme vybrané pole, zkusíme táhnout na nově kliknuté
-                        if self.selected_square and self.try_make_move(self.selected_square, square):
-                            if self.turn_board:
-                                self.switch_sides()
-                            return 'move'
-
-                        # Jinak vybereme figurku, pokud patří hráči na tahu
-                        if piece and piece.color == self.board.turn:
-                            self.selected_square = square
-                            self.selected_highlights = [square]
-                            self.offset_x = 0
-                            self.offset_y = 0
-                            self.left_click_drag = True
-                        else:
-                            self.selected_square = None
-                            self.selected_highlights = []
-
-                elif event.type == pygame.MOUSEMOTION:
-                    if event.buttons[0] == 1 and self.left_click_drag and self.selected_square:
-                        self.offset_x = event.pos[0] - self.event_pos[0]
-                        self.offset_y = event.pos[1] - self.event_pos[1]
-
-                elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
-                    if self.left_click_drag:
-                        self.left_click_drag = False
-                        end_square = get_clicked_square(event.pos[0], event.pos[1], self.square_size, self.positions)
-                        self.offset_x = 0
-                        self.offset_y = 0
-
-                        if self.try_make_move(self.selected_square, end_square):
-                            if self.turn_board:
-                                self.switch_sides()
-                            return 'move'
-
-        pygame.display.flip()
-        pygame.time.Clock().tick(Display.FPS)
-
-    def highlight(self, position, color, alpha):
-        self.highlight_board[position].fill((color[0], color[1], color[2], alpha))
-
-    def unhighlight(self, position):
-        self.highlight_board[position].fill((0, 0, 0, 0))
-
-    def highlight_selected(self):
+        # The selected pieces
         for square in self.selected_highlights:
             self.highlight(square, Highlight.SELECTED_COLOR, Highlight.SELECTED_ALPHA)
+
+        # The last move that the other player / engine made
         for square in self.past_highlights:
             self.highlight(square, Highlight.LAST_MOVE_COLOR, Highlight.LAST_MOVE_ALPHA)
 
-    def unhighlight_all(self):
-        for key in self.highlight_board:
-            self.unhighlight(key)
+    def _highlight_all_dot_squares(self):
+            '''Highlights all possible moves for the selected piece'''
+            if not self.highlight_board:
+                return
 
-    def highlight_all(self, color, alpha):
-        for key in self.highlight_board:
-            self.highlight(key, color, alpha)
-
-    def highlight_all_dot_squares(self):
-        if not self.highlight_board:
-            return
-        square_size = int(self.square_size)
-        center = square_size // 2
-
-        if self.highligh_dot_squares:
-            dot_radius = square_size // 6
-            dot_surf = pygame.Surface((dot_radius * 2, dot_radius * 2), pygame.SRCALPHA)
-            pygame.draw.circle(dot_surf, (0, 0, 0, 60), (dot_radius, dot_radius), dot_radius)
+            center = int(self.square_size) // 2
 
             for square in self.highligh_dot_squares:
-                self.highlight_board[square].blit(dot_surf, (center - dot_radius, center - dot_radius))
-
-        if self.highligh_capture_squares:
-            ring_surf = pygame.Surface((square_size, square_size), pygame.SRCALPHA)
-            ring_thickness = max(4, square_size // 12)
-            pygame.draw.circle(ring_surf, (0, 0, 0, 60), (center, center), center, width=ring_thickness)
+                self.highlight_board[square].blit(self.dot_surf, (center - self.dot_radius, center - self.dot_radius))
 
             for square in self.highligh_capture_squares:
-                self.highlight_board[square].blit(ring_surf, (0, 0))
+                self.highlight_board[square].blit(self.ring_surf, (0, 0))
 
-    def reset(self):
-        self.board.reset()
-        self.past_highlights = []
-        self.selected_highlights = []
-        self.selected_square = None
+    def _draw_promotion_menu(self):
+        '''Draws the promotion menu'''
 
-    def draw_promotion_menu(self):
         if not self.pending_promotion:
             return
 
@@ -331,7 +416,10 @@ class Chessboard:
             self.promo_rects[p_type] = rect
             self.screen.blit(self.PIECE_IMAGES[f"{color_prefix}_{name}"], (x, y))
 
-    def get_legal_moves_from_square(self, square):
+    def _get_legal_moves_from_square(self, square):
+        '''This function finds all legal moves from one square. This function is used
+        to get all possible moves for the selected piece'''
+
         if square is None:
             return [], []
         legal_moves = []
@@ -346,11 +434,33 @@ class Chessboard:
 
         return legal_moves, legal_captures
 
-gui = Chessboard("white")
-board = gui.board
+    def _get_last_move_type(self) -> str:
+        '''Returns the move type of the last pushed move for SFX.'''
+        # Nejdřív zkontrolujeme stav PO tahu
+        if self.board.is_checkmate():
+            return 'checkmate'
+        if self.board.is_stalemate() or self.board.is_game_over():
+            return 'draw'  # pat, nedostatek materiálu, 50 tahů apod.
+        if self.board.is_check():
+            return 'check'
 
-gui.set_theme('green', 'neo')
+        # Na braní a rošádu se musíme podívat PŘED tahem
+        last_move = self.board.pop()
+        is_capture = self.board.is_capture(last_move)
+        is_castle = self.board.is_castling(last_move)
+        is_promo = last_move.promotion is not None
+        self.board.push(last_move)
 
-while True:
-    if gui.update() == "quit":
-        break
+        if is_castle:
+            return 'castle'
+        if is_promo:
+            return 'promotion'
+        if is_capture:
+            return 'capture'
+        return 'move'
+
+    def _play_move_sfx(self, move_type: str) -> None:
+        sound = self.sounds.get(move_type) or self.sounds.get("move")
+        if sound:
+            sound.play()
+

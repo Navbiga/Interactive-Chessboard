@@ -14,6 +14,10 @@ class Theme:
     BOARD_STYLE = "blue"
     PIECE_SET = "cburnett"
 
+class Sounds:
+    ENABLED = True
+    THEME = 'lichess.org'
+    
 class Highlight:
     # The color of the selected square
     SELECTED_COLOR = (20, 85, 30)
