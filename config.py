@@ -2,10 +2,10 @@
 # Config.py 
 
 class Display:
-    SCREEN_WIDTH = 800
-    SCREEN_HEIGHT = 800
+    SCREEN_WIDTH = 600
+    SCREEN_HEIGHT = 600
     FULLSCREEN = False   # if you eneble this then the window will be in full screen the scrren widht and height doesnt matter
-    BOARD_SIZE = 800
+    BOARD_SIZE = 600
     SQUARE_SIZE = BOARD_SIZE / 8
     FPS = 144
 
@@ -23,18 +23,6 @@ class Highlight:
     SELECTED_COLOR = (20, 85, 30)
     SELECTED_ALPHA = 128
 
-    # All legal move when you select a piece
-    MOVE_COLOR = (0, 200, 255)
-    MOVE_ALPHA = 150
-
-
+    # The color of the last move highlighting
     LAST_MOVE_COLOR = (155, 199, 0)
     LAST_MOVE_ALPHA = 105
-    ENABLED = True
-
-    RIGHT_CLICK_COLOR = (255, 0, 0)
-    RIGHT_CLICK_ALPHA = (150)
-    RIGHT_CLICK_ENABLED = True
-
-class GeneralConfig:
-    CHANGE_TURNS = True

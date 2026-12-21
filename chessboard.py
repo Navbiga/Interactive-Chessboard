@@ -37,6 +37,7 @@ class Chessboard:
 
         self.past_highlights = []
         self.selected_highlights = []
+        self.custom_highlights = {}
         self.selected_square = None
 
         self.highligh_dot_squares = []
@@ -63,6 +64,7 @@ class Chessboard:
 
         self.turn_board = False
         self.is_frozen = False
+        self.sounds = Sounds.ENABLED
         self.cwd = os.path.dirname(os.path.abspath(__file__))
         
         # Start Pygame
@@ -158,7 +160,7 @@ class Chessboard:
         # Draws the board
         self._draw()
 
-        if Sounds.ENABLED:
+        if self.sounds:
             current_len = len(self.board.move_stack)
             if current_len > self._last_stack_len:
                 move_type = self._get_last_move_type()
@@ -259,22 +261,21 @@ class Chessboard:
         self.clock.tick(Display.FPS)
 
     def highlight(self, position, color, alpha):
-        '''Highlights a square on the board'''
-        self.highlight_board[position].fill((color[0], color[1], color[2], alpha))
+            '''Highlights a square on the board'''
+            self.custom_highlights[position] = (color, alpha)
 
     def unhighlight(self, position):
         '''Unhighlights a square on the board'''
-        self.highlight_board[position].fill((0, 0, 0, 0))
-
-    def unhighlight_all(self):
-        '''Unhighlights all squares on the board'''
-        for key in self.highlight_board:
-            self.unhighlight(key)
+        self.custom_highlights.pop(position, None)
 
     def highlight_all(self, color, alpha):
         '''Highlights all squares on the board'''
         for key in self.highlight_board:
-            self.highlight(key, color, alpha)
+            self.custom_highlights[key] = (color, alpha)
+
+    def unhighlight_all(self):
+        '''Unhighlights all squares on the board'''
+        self.custom_highlights.clear()
 
     def _generate_board(self):
         positions = {}
@@ -316,11 +317,16 @@ class Chessboard:
             return True
         return False
 
+    def _clear_highlight_surfaces(self):
+            for key in self.highlight_board:
+                self.highlight_board[key].fill((0, 0, 0, 0))
+
     def _draw(self):
         '''Draws the board in its current state. This is used in update(); there is no need for the user to call it'''
 
         # Draws the highlights
-        self.unhighlight_all()
+        self._clear_highlight_surfaces()
+        self._draw_all_highlights()
         self._draw_all_highlights()
 
         # Base color of the background
@@ -354,11 +360,11 @@ class Chessboard:
 
     def _draw_all_highlights(self):
         '''Draws all highlights'''
+        for square, (color, alpha) in self.custom_highlights.items():
+            self.highlight_board[square].fill((color[0], color[1], color[2], alpha))
 
-        # Draws the squares of selected pieces
         self._highlight_selected()
 
-        # Draws the dots or rings for the legal moves that you can play with the selected piece
         self.highligh_dot_squares, self.highligh_capture_squares = self._get_legal_moves_from_square(self.selected_square)
         self._highlight_all_dot_squares()
 
@@ -367,11 +373,15 @@ class Chessboard:
 
         # The selected pieces
         for square in self.selected_highlights:
-            self.highlight(square, Highlight.SELECTED_COLOR, Highlight.SELECTED_ALPHA)
+            color = Highlight.SELECTED_COLOR
+            alpha = Highlight.SELECTED_ALPHA
+            self.highlight_board[square].fill((color[0], color[1], color[2], alpha))
 
         # The last move that the other player / engine made
         for square in self.past_highlights:
-            self.highlight(square, Highlight.LAST_MOVE_COLOR, Highlight.LAST_MOVE_ALPHA)
+            color = Highlight.LAST_MOVE_COLOR
+            alpha = Highlight.LAST_MOVE_ALPHA
+            self.highlight_board[square].fill((color[0], color[1], color[2], alpha))
 
     def _highlight_all_dot_squares(self):
             '''Highlights all possible moves for the selected piece'''
