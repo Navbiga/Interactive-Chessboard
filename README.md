@@ -20,7 +20,7 @@ Need a chess GUI for your Python project without spending a whole weekend fighti
 
 You can customize your graphical look with:
 
-- **27 chessboard styles**
+- **24 chessboard styles**
 - **58 piece sets**
 
 The chessboard is interactive, **it handles clicks with `python-chess`** to validate if your move is legal and then moves your piece to the square. 
