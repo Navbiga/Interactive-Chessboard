@@ -1,7 +1,0 @@
-This is a general text file of what i am planing to add next
-
-2. Make all highlight possible like chess.com 
-
-9. Add smooth movement
-
-13. if everithing is well done and i am happy with the result public it to PyPI

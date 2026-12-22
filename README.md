@@ -5,9 +5,9 @@ Need a chess GUI for your Python project without spending a whole weekend fighti
 > [!NOTE]
 > This library is still pretty new and there may be some bugs, but you are more than welcome to try it out. I am actively updating it and planning to publish it to PyPI in the near future.
 
-![Graphic look](resources/examples/previev/example.png)
+![Graphic look](resources/examples/preview/example.png)
 
-*if you want more images of how the board looks go to* `resources/examples/previev`
+*if you want more images of how the board looks go to* `resources/examples/preview`
 
 ## Table of Contents
 - [Features](#features)
@@ -69,6 +69,8 @@ This is the bare minimum the first line makes an object and starts the chessboar
 
 ```python
 gui = Chessboard('white') # 'black' if you want to be black
+
+run = True
 
 while run:
 
