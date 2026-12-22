@@ -1,13 +1,20 @@
 # Interactive chessboard
 ### Summary:
-Need a chess GUI for your Python project without spending a whole weekend fighting Pygame drag and grop logic, promotions, and SFX? This lightweight library it drops a clean, interactive chessboard right into your window. It is built on top of **pygame** and **python-chess**. Just call `board.push()` and let the library handle the visuals, legal move highlights, and SFX.
+Need a chess GUI for your Python project without spending a whole weekend fighting Pygame drag and drop logic, promotions, and SFX? This lightweight library drops a clean, interactive chessboard right into your window. It is built on top of **pygame** and **python-chess**. Just call `board.push()` and let the library handle the visuals, legal move highlights, and SFX.
 
 > [!NOTE]
 > This library is still pretty new and there may be some bugs, but you are more than welcome to try it out. I am actively updating it and planning to publish it to PyPI in the near future.
 
 ![Graphic look](resources/examples/previev/example.png)
 
-*if you want more images how the board looks go to* `resources/examples/previev`
+*if you want more images of how the board looks go to* `resources/examples/previev`
+
+## Table of Contents
+- [Features](#features)
+- [Installation](#installation)
+- [Library commands](#library-commands)
+- [Config.py](#configpy)
+- [Make your own resources](#making-your-own-resources)
 
 ## Features
 
@@ -33,18 +40,18 @@ The library has **many commands** for the control of the board so **you can make
 
 On the github page you can find the **green Code button** when you click it you can find **Download zip**. If you use git feel free to clone it into your folder.
 
-![Github Zip Download](resources/examples/instalation/github_zip_download.png)
+![Github Zip Download](resources/examples/md/github_zip_download.png)
 
-After you download the zip **unwrap it**, I believe you know how to do that *(if not ask ai)* and move it to your folder / directory when you want to work with it.
+After you download the zip **unwrap it**, I believe you know how to do that *(if not ask ai)* and move it to your folder / directory where you want to work with it.
 
 You will have to install `pygame-ce` and `python-chess`
 ```
 pip install pygame-ce
 pip install python-chess
 ```
-After That create a new python file and import the `chessboard.py`. and you will be using the library
+After that create a new python file and import the `chessboard.py`. and you will be using the library
 
-![Import](resources/examples/instalation/import_new.png)
+![Import](resources/examples/md/import_new.png)
 
 ## Library commands
 
@@ -84,19 +91,19 @@ while run:
         print(last_move)
 ```
 
-This program prints the info for every move **that the USER did**. If you push the board manually with `board.push()` the function won't output this. This can be used various ways for example lets say we have an engine vs a player we don't want to let the player move the engine's pieces when it's the engine's turn so when the player moves we can freeze the board like this. You will be able to use commands like `board.push()` but the user won't be able to do anything with the chessboard itself.
+This program prints the info for every move **that the USER did**. If you push the board manually with `board.push()` the function won't output this. This can be used in various ways for example lets say we have an engine vs a player we don't want to let the player move the engine's pieces when it's the engine's turn so when the player moves we can freeze the board like this. You will be able to use commands like `board.push()` but the user won't be able to do anything with the chessboard itself.
 ```python
 gui.is_frozen = True    # freezes the board
 ```
-Also when I say `board.push()` I am using simple `python-chess` chessboard commands please make sure to check out their documentation here https://python-chess.readthedocs.io/en/latest/ .It works exactly the same and will make you able to do almost anything with the board
+Also when I say `board.push()` I am using simple `python-chess` chessboard commands please make sure to check out their documentation here https://python-chess.readthedocs.io/en/latest/ . It works exactly the same and will make you able to do almost anything with the board
 
-Now lets look at another commands and functions. There are not so many because of the amount of things the `python-chess` lets you do so that is something that made this 100 times easier
+Now lets look at other commands and functions. There are not so many because of the amount of things `python-chess` lets you do so that is something that made this 100 times easier
 
 ```python
 gui.set_theme('brown', 'cburnett')
 ```
 
-This functions let you choose the theme of your board and your chess pieces. **The first parameter is the name of the chessboard** in `resources/boards/` and **the second is the name of the folder of the piece set** that you want which you can find in `resources/pieces/`. If you don't specify this in the program it will choose the preset chessboard and piece set that is specified in `config.py` in the class `Theme`.
+This function lets you choose the theme of your board and your chess pieces. **The first parameter is the name of the chessboard** in `resources/boards/` and **the second is the name of the folder of the piece set** that you want which you can find in `resources/pieces/`. If you don't specify this in the program it will choose the preset chessboard and piece set that is specified in `config.py` in the class `Theme`. For more info check the [Config.py](#configpy) chapter.
 
 ```python
 # loads the sounds for the moves from this folder
@@ -106,7 +113,7 @@ gui.load_sounds('lichess.org')
 gui.sounds = False
 ```
 
-This function loads the sound of the folder specified in the first parameter the folders are located here `resources/sounds/`. Currently there is only `lichess.org` to choose from you can make your own sound as well as chessboards and piece sets on your own if you follow the file naming. I will probably make a chapter on how to make your own resources in the future. As for the `self.sounds = False` that is pretty self explanatory. Also in `config.py` in the class `Sounds` you can preset it to `ENABLED = False` and set the preset folder that `gui.load_sounds()` loads
+This function loads the sound of the folder specified in the first parameter the folders are located here `resources/sounds/`. Currently there is only `lichess.org` to choose from. If you want to make your own sounds as well as chessboards and piece sets on your own check out the [Making your own resources](#making-your-own-resources) chapter. As for `gui.sounds = False` that is pretty self explanatory. Also in `config.py` in the class `Sounds` you can preset it to `ENABLED = False` and set the preset folder that `gui.load_sounds()` loads. For more info check the [Config.py](#configpy) chapter.
 
 ```python
 # rotates the entire board
@@ -116,7 +123,7 @@ gui.rotate_board()
 gui.turn_board = True
 ```
 
-This function is very handy it rotates the whole board around making the player on the top now at the bottom. As for the `turn_board = True` if you enable this the board will move with every **USER move** if I am not mistaken if you do `board.push()` the board won't turn you can fix this with the `rotate_board()` function if needed.
+This function is very handy it rotates the whole board around making the player on the top now at the bottom. As for `turn_board = True` if you enable this the board will move with every **USER move** if I am not mistaken if you do `board.push()` the board won't turn you can fix this with the `rotate_board()` function if needed.
 
 ```python
 
@@ -135,7 +142,7 @@ Yeah these are pretty self explanatory I think you get it.
 Now these are all important variables and functions that this lib has. As I already said almost all of the flexibility comes from `python-chess` chessboard. 
 
 ## `config.py`
-Now lets take a little peak into `config.py` you don't have to read this the presets there are pretty self explanatory.
+Now lets take a little peek into `config.py` you don't have to read this the presets there are pretty self explanatory.
 
 first lets look into the class `Display` that configures the display you guessed it!
 
@@ -143,13 +150,13 @@ first lets look into the class `Display` that configures the display you guessed
 class Display:
     SCREEN_WIDTH = 800
     SCREEN_HEIGHT = 800
-    FULLSCREEN = False   # if you enable this then the window will be in full screen the screen width and height will not matter and will be ignored
+    FULLSCREEN = False
     BOARD_SIZE = 600 
     SQUARE_SIZE = BOARD_SIZE / 8
     FPS = 144 # The amount of times the screen refreshes
 ```
 
-This is all probably clear but to make sure the screen width and height will configure how big (in pixels) will the window be. If you turn on `FULLSCREEN` the screen width and height will automatically sync with your screen. The `BOARD_SIZE` configures how big (again in pixels) will the board be. The `FPS` is how many times will the board refresh in a second.
+This is all probably clear but to make sure the screen width and height will configure how big (in pixels) the window will be. If you turn on `FULLSCREEN` the screen width and height will automatically sync with your screen. The `BOARD_SIZE` configures how big (again in pixels) the board will be. The `FPS` is how many times the board will refresh in a second.
 
 Next lets look into `Theme` and `Sounds`
 
@@ -178,6 +185,78 @@ class Highlight:
     LAST_MOVE_ALPHA = 105
 ```
 
-This is also pretty self explanatory. First the `SELECTED_COLOR` and `SELECTED_ALPHA` this is how the piece that the user chooses to move with will be highlighted and second `LAST_MOVE_COLOR` and `LAST_MOVE_ALPHA` when a player makes a move that move gets highlighted this way for the other player to see what he played the next move this will be cleared and another move will be highlighted.
+This is also pretty self explanatory. First the `SELECTED_COLOR` and `SELECTED_ALPHA` this is how the piece that the user chooses to move with will be highlighted and second `LAST_MOVE_COLOR` and `LAST_MOVE_ALPHA` when a player makes a move that move gets highlighted this way for the other player to see what they played the next move this will be cleared and another move will be highlighted.
 
 This marks the see-through of the whole `config.py`.
+
+## Making your own resources
+
+In this chapter we will talk about how to import your own chessboards, pieces and sounds.
+
+### Boards
+
+First lets look at how to make your own chessboards.
+
+The chessboard is basically an image sliced into 64 individual squares. The chessboard **can be any pixel size** the program automatically scales it into a perfect square with the pixel size that is needed. But for the sake of scaling issues at least make the **height and width the same**. You can make your chessboard in two format types which are **JPG and PNG**
+
+![Chessboard_folder](resources/examples/md/boards.png)
+
+Now you will want to import your chessboard here `resources/boards/` you can name it how you want. Now to select the chessboard you can either set the preset in `config.py` or call the function `set_theme()`. For more info check out the function in the [Library commands](#library-commands) chapter.
+
+### Pieces
+
+Now lets look at how to make your own piece sets
+
+So first you will want to create all of your chess pieces you need a **PNG** image for every chess piece and for every chess color. That makes it **12 images**. Same as for the chessboard you can have **any pixel size just for the sake of scaling issues make the height and the width the same**.
+
+Now that you have an image for every piece you will want to create a folder with the name of your piece set here `resources/pieces/`.
+
+![Pieces_folders](resources/examples/md/pieces_folders.png)
+
+**Import your 12 images into this folder and you will need them to be named like this.**
+```
+white_king    wk.png
+white_knight  wn.png
+white_queen   wq.png
+white_rook    wr.png
+white_bishop  wb.png
+white_pawn    wp.png
+
+black_king    bk.png
+black_knight  bn.png
+black_queen   bq.png
+black_rook    br.png
+black_bishop  bb.png
+black_pawn    bp.png
+```
+![Pieces_naming](resources/examples/md/pieces_naming.png)
+
+If you correctly imported your `png` files you should be able to use `set_theme()` to set the pieces that you are using. For more info check out the function in the [Library commands](#library-commands) chapter.
+
+*My own piece set is in the `rusted` folder if you want to check it out. It's not very good but I did it*
+
+### Sounds
+
+Now lets look at sounds.
+
+So for sounds you will need 7 `ogg` files with each one playing when the action happens (`move`, `capture`, `check`, `checkmate`, `promotion`, `castle`, `draw`). The process is pretty much the same as the pieces process. You will want to create a folder here `resources/sounds/` and the folder name is the name of your sounds.
+
+![folder_creation](resources/examples/md/create_sound_folder.png)
+
+You will want to import your `ogg` files and name them like this. If an action's file is missing, the library will fall back to `Move.ogg` (if you want to have an action silent then just import an `.ogg` file that doesn't play anything).
+
+```
+Normal_move     Move.ogg
+Capture         Capture.ogg
+Check           Check.ogg
+Checkmate       Checkmate.ogg
+Promotion       Promote.ogg
+Castle          Castle.ogg
+Draw            Draw.ogg
+```
+![sound_naming](resources/examples/md/sound_naming.png)
+
+If you did everything correctly you should be able to load your sound with `load_sounds()` or preset it in `config.py`. Also make sure that you have `ENABLED = True` in the class `Sounds` in `config.py`. For more info check out either the `load_sounds()` in [Library commands](#library-commands) chapter or the class `Sounds` in [Config.py](#configpy) chapter
+
+
+This marks the end of everything you can make your own resources for without digging in code.
