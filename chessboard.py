@@ -1,5 +1,4 @@
 import chess
-import chess.pgn
 import pygame
 from config import Display, Theme, Highlight, Sounds
 import os
@@ -59,8 +58,6 @@ class Chessboard:
         self.event_pos = (0, 0)
         self.offset_x = 0
         self.offset_y = 0
-
-        self.last_move = None
 
         self.turn_board = False
         self.is_frozen = False
@@ -443,15 +440,14 @@ class Chessboard:
 
     def _get_last_move_type(self) -> str:
         '''Returns the move type of the last pushed move for SFX.'''
-        # Nejdřív zkontrolujeme stav PO tahu
+
         if self.board.is_checkmate():
             return 'checkmate'
         if self.board.is_stalemate() or self.board.is_game_over():
-            return 'draw'  # pat, nedostatek materiálu, 50 tahů apod.
+            return 'draw' 
         if self.board.is_check():
             return 'check'
 
-        # Na braní a rošádu se musíme podívat PŘED tahem
         last_move = self.board.pop()
         is_capture = self.board.is_capture(last_move)
         is_castle = self.board.is_castling(last_move)
