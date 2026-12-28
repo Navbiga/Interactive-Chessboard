@@ -61,7 +61,9 @@ class Chessboard:
 
         self.turn_board = False
         self.is_frozen = False
-        self.sounds = Sounds.ENABLED
+        self.events = []
+        self.play_sounds = Sounds.ENABLED
+        self.sounds = {}
         self.cwd = os.path.dirname(os.path.abspath(__file__))
         
         # Start Pygame
@@ -69,7 +71,10 @@ class Chessboard:
 
         # Initialize board (python-chess)
         self.board = chess.Board()
-        self._last_stack_len = float('inf')
+
+        self._last_stack_len = len(self.board.move_stack)
+        self._last_move = self.board.move_stack[-1] if self.board.move_stack else None
+        self._last_fen = self.board.fen()
 
         # Initialize Pygame window
         if not Display.FULLSCREEN:
@@ -89,6 +94,7 @@ class Chessboard:
         self._generate_board()
         if color == 'black': # If the color is black, rotate the board
             self.rotate_board()
+
         self.load_sounds()
 
     def set_theme(self, board=None, piece=None):
@@ -150,22 +156,26 @@ class Chessboard:
 
         self.positions = new_positions
 
+    def select_piece(self, square):
+        piece = self.board.piece_at(chess.parse_square(square))
+
+        if piece:
+            if piece.color == self.board.turn:
+                self.selected_square = square
+                self.selected_highlights = [square]
+
     def update(self):
         '''This function updates the board. It is the game loop. Please keep this in a while loop, or else
         your board won't be able to update and you will get a static image'''
 
         # Draws the board
+        self._sync_move()
         self._draw()
 
-        if self.sounds:
-            current_len = len(self.board.move_stack)
-            if current_len > self._last_stack_len:
-                move_type = self._get_last_move_type()
-                self._play_move_sfx(move_type)
-            self._last_stack_len = current_len
-
+        function_return = None
+        self.events = pygame.event.get()
         # Gets Pygame events
-        for event in pygame.event.get():
+        for event in self.events:
 
             # This is the turn-off switch; if update() returns 'quit', you can break the while loop
             if event.type == pygame.QUIT:
@@ -189,11 +199,8 @@ class Chessboard:
                                 if self.turn_board:
                                     self.rotate_board()
 
-                                self.past_highlights = [start_sq, end_sq]
-                                self.selected_highlights = []
-                                self.selected_square = None
                                 self.pending_promotion = None
-                                return 'move'
+                                function_return = 'move'
                     continue
 
                 # If there is a left click
@@ -212,21 +219,21 @@ class Chessboard:
                             # If the board is supposed to turn after every move
                             if self.turn_board:
                                 self.rotate_board()
-                            return 'move'
+                            function_return = 'move'
 
                         # If we don't have a selected piece, we try to select this one
-                        if piece and piece.color == self.board.turn:
+                        elif piece and piece.color == self.board.turn:
                             # We select it
-                            self.selected_square = square
-                            self.selected_highlights = [square]
+                            self.select_piece(square)
 
                             # We get ready to drag the piece
                             self.offset_x = 0
                             self.offset_y = 0
                             self.left_click_drag = True
                         else:
-                            self.selected_square = None
                             self.selected_highlights = []
+                            self.selected_square = None
+
 
                 # If the event is moving your mouse
                 elif event.type == pygame.MOUSEMOTION:
@@ -249,13 +256,16 @@ class Chessboard:
                         if self._check_move(self.selected_square, end_square) is True:
                             if self.turn_board:
                                 self.rotate_board()
-                            return 'move'
+                            function_return = 'move'
 
         # We update the screen
         pygame.display.flip()
 
         # We cap the FPS to the preset in config; feel free to change things there
         self.clock.tick(Display.FPS)
+
+        if function_return:
+            return function_return
 
     def highlight(self, position, color, alpha):
             '''Highlights a square on the board'''
@@ -308,7 +318,6 @@ class Chessboard:
         move = chess.Move.from_uci(f"{start_sq}{end_sq}")
         if move in self.board.legal_moves:
             self.board.push(move)
-            self.past_highlights = [start_sq, end_sq]
             self.selected_highlights = []
             self.selected_square = None
             return True
@@ -323,7 +332,6 @@ class Chessboard:
 
         # Draws the highlights
         self._clear_highlight_surfaces()
-        self._draw_all_highlights()
         self._draw_all_highlights()
 
         # Base color of the background
@@ -467,3 +475,50 @@ class Chessboard:
         if sound:
             sound.play()
 
+    def _sync_move(self):
+        # Gets the current data from the move
+        stack = self.board.move_stack
+        current_len = len(stack)
+        current_move = stack[-1] if current_len > 0 else None
+        current_fen = self.board.fen()
+
+        # If no move happened the code stops here
+        if (
+            current_len == self._last_stack_len
+            and current_move == self._last_move
+            and current_fen == self._last_fen
+        ):
+            return
+
+        # Sound if one move is played
+        if (
+            self.play_sounds
+            and current_move
+            and current_len == self._last_stack_len + 1
+        ):
+            # Checks if the move isnt board.pop()
+            prev_board = self.board.copy(stack=1)
+            prev_board.pop()
+            if prev_board.fen() == self._last_fen:
+                move_type = self._get_last_move_type()
+                self._play_move_sfx(move_type)
+
+        # Highlights
+        self.selected_square = None
+        self.selected_highlights = []
+        if current_move:
+            self.past_highlights = [
+                chess.square_name(current_move.from_square),
+                chess.square_name(current_move.to_square),
+            ]
+        else:
+            self.past_highlights = []
+
+        # New values
+        self.pending_promotion = None
+        self.left_click_drag = False
+        self.offset_x = 0
+        self.offset_y = 0
+        self._last_stack_len = current_len
+        self._last_move = current_move
+        self._last_fen = current_fen
