@@ -5,7 +5,7 @@ Need a chess GUI for your Python project without spending a whole weekend fighti
 > [!NOTE]
 > This library is still pretty new and there may be some bugs, but you are more than welcome to try it out. I am actively updating it and planning to publish it to PyPI in the near future.
 
-![Graphic look](resources/examples/preview/example.png)
+![Traxler Counterattack](resources/examples/preview/traxler_counterattack.gif)
 
 *If you want more images of how the board looks, go to* `resources/examples/preview`
 
